@@ -1,0 +1,45 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum InspectionStatus {
+  pending
+  scheduled
+  completed
+  overdue
+  failed
+}
+
+model InspectionSchedule {
+  id                 String           @id @default(uuid()) @db.Uuid
+  extinguisherId     String           @map("extinguisher_id") @db.Uuid
+  requestedBy        String?          @map("requested_by") @db.Uuid
+  assignedInspector  String?          @map("assigned_inspector") @db.Uuid
+  scheduledDate      DateTime         @map("scheduled_date")
+  scheduledTime      String?          @map("scheduled_time")
+  scheduleStatus     InspectionStatus @default(pending) @map("schedule_status")
+  notes              String?
+  createdAt          DateTime         @default(now()) @map("created_at")
+
+  @@map("inspection_schedules")
+}
+
+model Inspection {
+  id               String           @id @default(uuid()) @db.Uuid
+  extinguisherId   String           @map("extinguisher_id") @db.Uuid
+  inspectorId      String           @map("inspector_id") @db.Uuid
+  inspectionDate   DateTime         @map("inspection_date")
+  inspectionStatus InspectionStatus @default(completed) @map("inspection_status")
+  observations     String?
+  findings         String?
+  recommendations  String?
+  createdAt        DateTime         @default(now()) @map("created_at")
+
+  @@map("inspections")
+}

@@ -1,0 +1,24 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model MaintenanceLog {
+  id                String   @id @default(uuid()) @db.Uuid
+  extinguisherId    String   @map("extinguisher_id") @db.Uuid
+  inspectorId       String   @map("inspector_id") @db.Uuid
+  actionTaken       String   @map("action_taken")
+  issuesIdentified  String?  @map("issues_identified")
+  recommendations   String?
+  maintenanceDate   DateTime @map("maintenance_date")
+  maintenanceStatus String   @default("completed") @map("maintenance_status")
+  cost              Float?
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@map("maintenance_logs")
+}

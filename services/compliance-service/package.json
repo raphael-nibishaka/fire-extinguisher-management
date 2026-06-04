@@ -1,0 +1,23 @@
+{
+  "name": "compliance-service",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node init && tsx watch src/index.ts",
+    "db:push": "prisma db push"
+  },
+  "dependencies": {
+    "@fems/shared": "file:../../packages/shared",
+    "@prisma/client": "^6.5.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "prisma": "^6.5.0",
+    "tsx": "^4.19.3",
+    "typescript": "~5.8.2",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.13.10"
+  }
+}

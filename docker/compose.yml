@@ -1,0 +1,220 @@
+name: ignisafe
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fems}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      # 5433 avoids conflict with Windows PostgreSQL often bound to 5432
+      - '${POSTGRES_PUBLISHED_PORT:-5433}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U fems']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - '8025:8025'
+      - '1025:1025'
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: services/gateway/Dockerfile
+    env_file:
+      - ../.env
+    ports:
+      - '8080:8080'
+    environment:
+      PORT: 8080
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET in .env}
+      SERVICE_SECRET: ${SERVICE_SECRET:?Set SERVICE_SECRET in .env}
+      AUTH_SERVICE_URL: http://auth-service:3001
+      USER_SERVICE_URL: http://user-service:3002
+      EXT_SERVICE_URL: http://extinguisher-service:3003
+      INSP_SERVICE_URL: http://inspection-service:3004
+      MAIN_SERVICE_URL: http://maintenance-service:3005
+      COMP_SERVICE_URL: http://compliance-service:3006
+      RPT_SERVICE_URL: http://reporting-service:3007
+      NOTIF_SERVICE_URL: http://notification-service:3008
+      AUDIT_SERVICE_URL: http://audit-service:3009
+    depends_on:
+      - auth-service
+      - user-service
+      - notification-service
+      - audit-service
+
+  auth-service:
+    build:
+      context: ..
+      dockerfile: services/auth-service/Dockerfile
+    env_file:
+      - ../.env
+    environment:
+      PORT: 3001
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fems}:${POSTGRES_PASSWORD}@postgres:5432/fems_auth
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      SERVICE_SECRET: ${SERVICE_SECRET}
+      USER_SERVICE_URL: http://user-service:3002
+      NOTIFICATION_SERVICE_URL: http://notification-service:3008
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:5173}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  user-service:
+    build:
+      context: ..
+      dockerfile: services/user-service/Dockerfile
+    env_file:
+      - ../.env
+    environment:
+      PORT: 3002
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fems}:${POSTGRES_PASSWORD}@postgres:5432/fems_users
+      SERVICE_SECRET: ${SERVICE_SECRET}
+      AUTH_SERVICE_URL: http://auth-service:3001
+      NOTIFICATION_SERVICE_URL: http://notification-service:3008
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:5173}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD}
+      SUPER_ADMIN_FIRST_NAME: ${SUPER_ADMIN_FIRST_NAME:-Super}
+      SUPER_ADMIN_LAST_NAME: ${SUPER_ADMIN_LAST_NAME:-Admin}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  notification-service:
+    build:
+      context: ..
+      dockerfile: services/notification-service/Dockerfile
+    env_file:
+      - ../.env
+    environment:
+      PORT: 3008
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fems}:${POSTGRES_PASSWORD}@postgres:5432/fems_notify
+      SERVICE_SECRET: ${SERVICE_SECRET}
+      SMTP_USE_MAILPIT: ${SMTP_USE_MAILPIT:-false}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      SMTP_FROM: ${SMTP_FROM}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:5173}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  audit-service:
+    build:
+      context: ..
+      dockerfile: services/audit-service/Dockerfile
+    env_file:
+      - ../.env
+    environment:
+      PORT: 3009
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fems}:${POSTGRES_PASSWORD}@postgres:5432/fems_audit
+      SERVICE_SECRET: ${SERVICE_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  extinguisher-service:
+    build:
+      context: ..
+      dockerfile: services/extinguisher-service/Dockerfile
+    env_file:
+      - ../.env
+    environment:
+      PORT: 3003
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fems}:${POSTGRES_PASSWORD}@postgres:5432/fems_ext
+      SERVICE_SECRET: ${SERVICE_SECRET}
+      AUDIT_SERVICE_URL: http://audit-service:3009
+      NOTIFICATION_SERVICE_URL: http://notification-service:3008
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  inspection-service:
+    build:
+      context: ..
+      dockerfile: services/inspection-service/Dockerfile
+    env_file:
+      - ../.env
+    environment:
+      PORT: 3004
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fems}:${POSTGRES_PASSWORD}@postgres:5432/fems_insp
+      SERVICE_SECRET: ${SERVICE_SECRET}
+      EXT_SERVICE_URL: http://extinguisher-service:3003
+      AUDIT_SERVICE_URL: http://audit-service:3009
+      NOTIFICATION_SERVICE_URL: http://notification-service:3008
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  maintenance-service:
+    build:
+      context: ..
+      dockerfile: services/maintenance-service/Dockerfile
+    env_file:
+      - ../.env
+    environment:
+      PORT: 3005
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fems}:${POSTGRES_PASSWORD}@postgres:5432/fems_main
+      SERVICE_SECRET: ${SERVICE_SECRET}
+      EXT_SERVICE_URL: http://extinguisher-service:3003
+      AUDIT_SERVICE_URL: http://audit-service:3009
+      NOTIFICATION_SERVICE_URL: http://notification-service:3008
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  compliance-service:
+    build:
+      context: ..
+      dockerfile: services/compliance-service/Dockerfile
+    env_file:
+      - ../.env
+    environment:
+      PORT: 3006
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fems}:${POSTGRES_PASSWORD}@postgres:5432/fems_comp
+      SERVICE_SECRET: ${SERVICE_SECRET}
+      EXT_SERVICE_URL: http://extinguisher-service:3003
+      INSP_SERVICE_URL: http://inspection-service:3004
+      MAIN_SERVICE_URL: http://maintenance-service:3005
+      AUDIT_SERVICE_URL: http://audit-service:3009
+      NOTIFICATION_SERVICE_URL: http://notification-service:3008
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  reporting-service:
+    build:
+      context: ..
+      dockerfile: services/reporting-service/Dockerfile
+    env_file:
+      - ../.env
+    environment:
+      PORT: 3007
+      DATABASE_URL: postgresql://${POSTGRES_USER:-fems}:${POSTGRES_PASSWORD}@postgres:5432/fems_report
+      SERVICE_SECRET: ${SERVICE_SECRET}
+      EXT_SERVICE_URL: http://extinguisher-service:3003
+      INSP_SERVICE_URL: http://inspection-service:3004
+      MAIN_SERVICE_URL: http://maintenance-service:3005
+      COMP_SERVICE_URL: http://compliance-service:3006
+      AUDIT_SERVICE_URL: http://audit-service:3009
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

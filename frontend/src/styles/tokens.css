@@ -1,0 +1,29 @@
+/*
+ * Design tokens — override in your project theme (see theme.example.css).
+ * Defaults use system colors so the template works before you add a palette.
+ */
+:root {
+  --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --color-bg: Canvas;
+  --color-text: CanvasText;
+  --color-muted: GrayText;
+  --color-border: ButtonBorder;
+
+  --color-surface: Canvas;
+  --color-surface-elevated: Canvas;
+
+  --color-primary: LinkText;
+  --color-primary-hover: LinkText;
+  --color-on-primary: Canvas;
+
+  --color-danger: Mark;
+  --color-success: Mark;
+  --color-info: Mark;
+
+  --space-page: 1.5rem;
+  --space-section: 1rem;
+  --radius: 0.375rem;
+  --sidebar-width: 16rem;
+  --content-max-width: 64rem;
+}
