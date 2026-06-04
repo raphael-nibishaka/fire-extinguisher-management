@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ExtinguisherStatus {
+  active
+  expired
+  due_for_inspection
+  under_maintenance
+  out_of_service
+}
+
+model FireExtinguisher {
+  id               String             @id @default(uuid()) @db.Uuid
+  serialNumber     String             @unique @map("serial_number")
+  location         String
+  building         String?
+  floor            String?
+  room             String?
+  type             String
+  size             String?
+  installationDate DateTime?          @map("installation_date")
+  expiryDate       DateTime?          @map("expiry_date")
+  manufacturer     String?
+  status           ExtinguisherStatus @default(active)
+  assignedUserId   String?            @map("assigned_user_id") @db.Uuid
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+
+  reminders ExpiryReminder[]
+
+  @@index([assignedUserId])
+  @@map("fire_extinguishers")
+}
+
+/**
+ * Tracks which expiry reminder milestones (30/15/7 days) have already been sent
+ * for a given extinguisher and expiry date, so the daily scheduler never sends
+ * duplicate reminders.
+ */
+model ExpiryReminder {
+  id             String   @id @default(uuid()) @db.Uuid
+  extinguisherId String   @map("extinguisher_id") @db.Uuid
+  daysBefore     Int      @map("days_before")
+  expiryDate     DateTime @map("expiry_date")
+  sentAt         DateTime @default(now()) @map("sent_at")
+
+  extinguisher FireExtinguisher @relation(fields: [extinguisherId], references: [id], onDelete: Cascade)
+
+  @@unique([extinguisherId, daysBefore, expiryDate])
+  @@map("expiry_reminders")
+}

@@ -1,0 +1,20 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Report {
+  id           String   @id @default(uuid()) @db.Uuid
+  generatedBy  String   @map("generated_by") @db.Uuid
+  reportType   String   @map("report_type")
+  reportFormat String   @map("report_format")
+  reportName   String   @map("report_name")
+  generatedAt  DateTime @default(now()) @map("generated_at")
+
+  @@map("reports")
+}

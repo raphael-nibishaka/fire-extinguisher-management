@@ -1,0 +1,28 @@
+{
+  "name": "ignisafe-pro-fems",
+  "private": true,
+  "workspaces": [
+    "packages/shared",
+    "services/*",
+    "frontend"
+  ],
+  "devDependencies": {
+    "dotenv": "^16.6.1"
+  },
+  "scripts": {
+    "build:shared": "node init && npm run build -w @fems/shared",
+    "sync-branding": "node scripts/sync-branding.mjs",
+    "docker:build": "node scripts/pre-docker-build.mjs && docker compose --env-file .env -f docker/compose.yml build",
+    "docker:up": "node scripts/pre-docker-build.mjs && docker compose --env-file .env -f docker/compose.yml up -d --build",
+    "docker:up:build": "node scripts/pre-docker-build.mjs && docker compose --env-file .env -f docker/compose.yml up --build -d",
+    "docker:down": "docker compose --env-file .env -f docker/compose.yml down",
+    "docker:infra": "docker compose --env-file .env -f docker/compose.yml up postgres mailpit -d",
+    "dev:setup": "node init && powershell -ExecutionPolicy Bypass -File scripts/dev-local.ps1",
+    "setup:local": "node scripts/setup-local.mjs",
+    "setup:db": "node scripts/setup-local.mjs --skip-install",
+    "dev": "node init && node scripts/run-dev.mjs",
+    "dev:stop": "node init && node scripts/stop-local-dev.mjs",
+    "dev:web": "node init && npm run dev -w frontend",
+    "test:unit": "node tests/auth-rbac.test.mjs"
+  }
+}

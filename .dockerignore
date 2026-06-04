@@ -1,0 +1,13 @@
+# Reduce build context size — do NOT ignore branding/
+node_modules
+**/node_modules
+frontend/node_modules
+frontend/dist
+.git
+.env
+.env.*
+!.env.example
+**/*.log
+docs
+agent-transcripts
+.cursor

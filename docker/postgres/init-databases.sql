@@ -1,0 +1,9 @@
+CREATE DATABASE fems_auth;
+CREATE DATABASE fems_users;
+CREATE DATABASE fems_ext;
+CREATE DATABASE fems_insp;
+CREATE DATABASE fems_main;
+CREATE DATABASE fems_comp;
+CREATE DATABASE fems_report;
+CREATE DATABASE fems_notify;
+CREATE DATABASE fems_audit;

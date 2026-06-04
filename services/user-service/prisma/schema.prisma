@@ -1,0 +1,42 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  super_admin
+  admin
+  inspector
+  user
+}
+
+enum UserStatus {
+  pending_verification
+  pending_invite
+  active
+  inactive
+}
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  firstName       String     @map("first_name")
+  lastName        String     @map("last_name")
+  email           String     @unique
+  passwordHash    String?    @map("password_hash")
+  role            UserRole   @default(user)
+  phoneNumber     String?    @map("phone_number")
+  profilePicture  String?    @map("profile_picture")
+  emailVerified   Boolean    @default(false) @map("email_verified")
+  isActive        Boolean    @default(true) @map("is_active")
+  status          UserStatus @default(pending_verification)
+  lastLogin       DateTime?  @map("last_login")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  @@map("users")
+}
